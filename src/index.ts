@@ -5,6 +5,37 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { chromium } from 'playwright';
 import { z } from 'zod';
 
+// Define schemas outside to avoid type instantiation issues
+const upgradeInfoSchema = {
+  fromVersion: z.string().describe('Source React Native version (e.g., "0.70.14")'),
+  toVersion: z.string().describe('Target React Native version (e.g., "0.74.0")'),
+  packageName: z.string().optional().describe('Package name for the project (defaults to "com.example.app")'),
+  projectName: z.string().optional().describe('Project name (defaults to "ExampleApp")'),
+};
+
+const fileDiffSchema = {
+  fromVersion: z.string().describe('Source React Native version'),
+  toVersion: z.string().describe('Target React Native version'),
+  fileName: z.string().describe('Specific file to get diff for (e.g., "package.json", "android/build.gradle")'),
+  packageName: z.string().optional().describe('Package name (defaults to "com.example.app")'),
+  projectName: z.string().optional().describe('Project name (defaults to "ExampleApp")'),
+};
+
+interface UpgradeInfoParams {
+  fromVersion: string;
+  toVersion: string;
+  packageName?: string;
+  projectName?: string;
+}
+
+interface FileDiffParams {
+  fromVersion: string;
+  toVersion: string;
+  fileName: string;
+  packageName?: string;
+  projectName?: string;
+}
+
 class ReactNativeUpgradeHelperMCP {
   private server: McpServer;
 
@@ -26,25 +57,22 @@ class ReactNativeUpgradeHelperMCP {
 
   private setupTools() {
     // Tool to get comprehensive upgrade information
-    this.server.registerTool(
+    (this.server.tool as Function)(
       'get_upgrade_info',
-      {
-        title: 'Get React Native Upgrade Information',
-        description: 'Extract React Native upgrade information between two versions',
-        inputSchema: {
-          fromVersion: z.string().describe('Source React Native version (e.g., "0.70.14")'),
-          toVersion: z.string().describe('Target React Native version (e.g., "0.74.0")'),
-          packageName: z.string().optional().default('com.example.app').describe('Package name for the project'),
-          projectName: z.string().optional().default('ExampleApp').describe('Project name'),
-        },
-      },
-      async ({ fromVersion, toVersion, packageName, projectName }) => {
+      'Extract React Native upgrade information between two versions',
+      upgradeInfoSchema,
+      async (params: UpgradeInfoParams) => {
         try {
-          const result = await this.getUpgradeInfo(fromVersion, toVersion, packageName, projectName);
+          const result = await this.getUpgradeInfo(
+            params.fromVersion,
+            params.toVersion,
+            params.packageName ?? 'com.example.app',
+            params.projectName ?? 'ExampleApp'
+          );
           return {
             content: [
               {
-                type: 'text',
+                type: 'text' as const,
                 text: JSON.stringify(result, null, 2),
               },
             ],
@@ -53,7 +81,7 @@ class ReactNativeUpgradeHelperMCP {
           return {
             content: [
               {
-                type: 'text',
+                type: 'text' as const,
                 text: `Error: ${error instanceof Error ? error.message : String(error)}`,
               },
             ],
@@ -64,26 +92,23 @@ class ReactNativeUpgradeHelperMCP {
     );
 
     // Tool to get specific file differences
-    this.server.registerTool(
+    (this.server.tool as Function)(
       'get_file_diff',
-      {
-        title: 'Get Specific File Diff',
-        description: 'Get specific file differences for React Native upgrade',
-        inputSchema: {
-          fromVersion: z.string().describe('Source React Native version'),
-          toVersion: z.string().describe('Target React Native version'),
-          fileName: z.string().describe('Specific file to get diff for (e.g., "package.json", "android/build.gradle")'),
-          packageName: z.string().optional().default('com.example.app').describe('Package name'),
-          projectName: z.string().optional().default('ExampleApp').describe('Project name'),
-        },
-      },
-      async ({ fromVersion, toVersion, fileName, packageName, projectName }) => {
+      'Get specific file differences for React Native upgrade',
+      fileDiffSchema,
+      async (params: FileDiffParams) => {
         try {
-          const result = await this.getFileDiff(fromVersion, toVersion, fileName, packageName, projectName);
+          const result = await this.getFileDiff(
+            params.fromVersion,
+            params.toVersion,
+            params.fileName,
+            params.packageName ?? 'com.example.app',
+            params.projectName ?? 'ExampleApp'
+          );
           return {
             content: [
               {
-                type: 'text',
+                type: 'text' as const,
                 text: JSON.stringify(result, null, 2),
               },
             ],
@@ -92,7 +117,7 @@ class ReactNativeUpgradeHelperMCP {
           return {
             content: [
               {
-                type: 'text',
+                type: 'text' as const,
                 text: `Error: ${error instanceof Error ? error.message : String(error)}`,
               },
             ],

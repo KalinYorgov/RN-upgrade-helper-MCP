@@ -3,6 +3,20 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { chromium } from 'playwright';
 import { z } from 'zod';
+// Define schemas outside to avoid type instantiation issues
+const upgradeInfoSchema = {
+    fromVersion: z.string().describe('Source React Native version (e.g., "0.70.14")'),
+    toVersion: z.string().describe('Target React Native version (e.g., "0.74.0")'),
+    packageName: z.string().optional().describe('Package name for the project (defaults to "com.example.app")'),
+    projectName: z.string().optional().describe('Project name (defaults to "ExampleApp")'),
+};
+const fileDiffSchema = {
+    fromVersion: z.string().describe('Source React Native version'),
+    toVersion: z.string().describe('Target React Native version'),
+    fileName: z.string().describe('Specific file to get diff for (e.g., "package.json", "android/build.gradle")'),
+    packageName: z.string().optional().describe('Package name (defaults to "com.example.app")'),
+    projectName: z.string().optional().describe('Project name (defaults to "ExampleApp")'),
+};
 class ReactNativeUpgradeHelperMCP {
     server;
     constructor() {
@@ -18,18 +32,9 @@ class ReactNativeUpgradeHelperMCP {
     }
     setupTools() {
         // Tool to get comprehensive upgrade information
-        this.server.registerTool('get_upgrade_info', {
-            title: 'Get React Native Upgrade Information',
-            description: 'Extract React Native upgrade information between two versions',
-            inputSchema: {
-                fromVersion: z.string().describe('Source React Native version (e.g., "0.70.14")'),
-                toVersion: z.string().describe('Target React Native version (e.g., "0.74.0")'),
-                packageName: z.string().optional().default('com.example.app').describe('Package name for the project'),
-                projectName: z.string().optional().default('ExampleApp').describe('Project name'),
-            },
-        }, async ({ fromVersion, toVersion, packageName, projectName }) => {
+        this.server.tool('get_upgrade_info', 'Extract React Native upgrade information between two versions', upgradeInfoSchema, async (params) => {
             try {
-                const result = await this.getUpgradeInfo(fromVersion, toVersion, packageName, projectName);
+                const result = await this.getUpgradeInfo(params.fromVersion, params.toVersion, params.packageName ?? 'com.example.app', params.projectName ?? 'ExampleApp');
                 return {
                     content: [
                         {
@@ -52,19 +57,9 @@ class ReactNativeUpgradeHelperMCP {
             }
         });
         // Tool to get specific file differences
-        this.server.registerTool('get_file_diff', {
-            title: 'Get Specific File Diff',
-            description: 'Get specific file differences for React Native upgrade',
-            inputSchema: {
-                fromVersion: z.string().describe('Source React Native version'),
-                toVersion: z.string().describe('Target React Native version'),
-                fileName: z.string().describe('Specific file to get diff for (e.g., "package.json", "android/build.gradle")'),
-                packageName: z.string().optional().default('com.example.app').describe('Package name'),
-                projectName: z.string().optional().default('ExampleApp').describe('Project name'),
-            },
-        }, async ({ fromVersion, toVersion, fileName, packageName, projectName }) => {
+        this.server.tool('get_file_diff', 'Get specific file differences for React Native upgrade', fileDiffSchema, async (params) => {
             try {
-                const result = await this.getFileDiff(fromVersion, toVersion, fileName, packageName, projectName);
+                const result = await this.getFileDiff(params.fromVersion, params.toVersion, params.fileName, params.packageName ?? 'com.example.app', params.projectName ?? 'ExampleApp');
                 return {
                     content: [
                         {

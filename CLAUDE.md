@@ -78,3 +78,8 @@ node dist/index.js
 - Content extraction limits to 2000 characters per file to prevent excessive output
 - Uses networkidle wait strategy for initial page load
 - Flexible selector strategy accommodates website UI changes
+
+## Code comments
+- Never write comments in code. Names and structure carry the meaning; a reason worth keeping goes in the commit message.
+- Only exception: directives a tool reads (lint/type suppressions such as `eslint-disable` or `@ts-expect-error`, shebangs, license headers, compiler pragmas).
+- Existing comments: never delete them on your own. If the code you are working in already has comments, ask me first whether to delete all of them, then remove them in one separate change only if I say yes.
